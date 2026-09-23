@@ -1,45 +1,26 @@
-# SecureVault WFS PHP backend
+# SecureVault Laravel API
 
-This is a plain PHP 8.3 REST API designed to work with the existing React frontend without changing it. It uses MySQL through PDO and PHPMailer for SMTP email.
+This Laravel API replaces the previous `backend_old` implementation and keeps the React frontend's existing endpoint and JSON contract.
 
-## First-time setup
+## Configure and run
 
-1.  Copy `.env.example` to `.env` and set `DB_USERNAME`, `DB_PASSWORD`, and a long random `APP_KEY`.
-2.  Import `database/schema.sql` into MySQL (phpMyAdmin's **Import** tab is fine).
-3.  Ensure PHP has `pdo_mysql` enabled: `php -m | findstr pdo_mysql` in Command Prompt.
+Set the MySQL connection and mail settings in `.env` (keep credentials private), and set `FRONTEND_URL` to the React app origin. Then, from this directory:
 
-## Run locally
-
-From this `backend` folder:
-
-```
-php -S localhost:8000 -t public public/router.php
+```powershell
+php artisan migrate
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Set the existing frontend environment variable to `VITE_API_BASE_URL=http://localhost:8000`, then run the frontend as usual. Use `localhost` for both frontend and backend; mixing `localhost` and `127.0.0.1` can prevent the authentication cookie from being sent.
+The frontend should use `VITE_API_BASE_URL=http://localhost:8000` and continue sending requests with `credentials: "include"`.
 
-## Scheduled release processing
+Run the release worker once with `php artisan vaults:process`. For continuous local processing, run `php artisan schedule:work` in another terminal. The scheduler checks overdue vaults every 10 seconds. Durations are in minutes and support tenths, so `0.5` means 30 seconds. The grace period can also be `0`.
 
-For testing, run this command manually after a check-in deadline passes:
+## API
 
-```
-php scripts/process_vaults.php
-```
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `GET /api/vault`, `POST /api/vault/create`, `GET /api/vault/{id}`
+- `PUT /api/vault/update/{id}`, `DELETE /api/vault/delete/{id}`, `POST /api/vault/{id}/checkin`
+- `POST /api/vault/{id}/item/create`, `PUT|DELETE /api/vault/{id}/item/{itemId}`
+- `GET /access/{id}?token=...` for recipient access after release
 
-For continuous local development, leave this running in a third terminal:
-
-```
-php scripts/schedule_work.php
-```
-
-It runs the processor immediately and then every 60 seconds. For a later Windows deployment, configure Windows Task Scheduler to run `php scripts/process_vaults.php` every minute.
-
-## SMTP email
-
-PHPMailer sends owner warning and recipient release emails using `MAIL_*` values in `.env`. Test the SMTP account before testing a vault release:
-
-```
-php scripts/test_email.php your-recipient@example.com
-```
-
-Restart the scheduler after changing `.env` or any backend PHP file.
+Authentication uses the existing HTTP-only `token` cookie. Vault releases store only a password hash of the emailed access token. Laravel mail settings use the standard `MAIL_*` variables.
