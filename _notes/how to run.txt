@@ -1,0 +1,9 @@
+
+Start php server:
+php -S localhost:8000 -t public public/router.php
+
+Start cornjob:
+php scripts/schedule_work.php
+
+Start Frontend:
+npm run dev
