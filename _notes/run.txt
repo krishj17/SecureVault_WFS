@@ -1,0 +1,10 @@
+cd SecueVault_WFS
+
+Start php server:
+php artisan serve
+
+Start cornjob:
+php artisan schedule:work
+
+Start Frontend:
+npm run dev
